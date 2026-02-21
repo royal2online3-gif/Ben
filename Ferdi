@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>My Match-3 Game</title>
+<style>
+body { margin:0; display:flex; justify-content:center; align-items:center; height:100vh; background:#fce4ec; font-family:Arial;}
+canvas { border:3px solid #ff80ab; touch-action:none; }
+#score { position:absolute; top:10px; left:10px; font-size:20px; font-weight:bold; color:#000;}
+</style>
+</head>
+<body>
+<canvas id="game" width="360" height="360"></canvas>
+<div id="score">Skor: 0</div>
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const gridSize = 6;
+const tileSize = 60;
+let grid = [];
+let score = 0;
+const colors = ["#ff3d00","#ffea00","#00e676","#2979ff","#d500f9","#ff4081"];
+
+function initGrid(){
+  for(let x=0;x<gridSize;x++){
+    grid[x]=[];
+    for(let y=0;y<gridSize;y++){
+      grid[x][y] = colors[Math.floor(Math.random()*colors.length)];
+    }
+  }
+}
+
+function drawGrid(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  for(let x=0;x<gridSize;x++){
+    for(let y=0;y<gridSize;y++){
+      ctx.fillStyle = grid[x][y];
+      ctx.fillRect(x*tileSize,y*tileSize,tileSize-5,tileSize-5);
+    }
+  }
+  document.getElementById("score").innerText="Skor: "+score;
+}
+
+let first = null;
+
+canvas.addEventListener("pointerdown",(e)=>{
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  const x = Math.floor(mx/tileSize);
+  const y = Math.floor(my/tileSize);
+  if(!first) first={x,y};
+  else { swap(first,{x,y}); first=null; }
+});
+
+function swap(a,b){
+  const temp = grid[a.x][a.y];
+  grid[a.x][a.y] = grid[b.x][b.y];
+  grid[b.x][b.y] = temp;
+  checkMatches();
+}
+
+function checkMatches(){
+  let remove=[];
+  for(let x=0;x<gridSize;x++){
+    for(let y=0;y<gridSize;y++){
+      let c=grid[x][y];
+      if(x<gridSize-2 && grid[x+1][y]===c && grid[x+2][y]===c)
+        remove.push({x,y},{x:x+1,y},{x:x+2,y});
+      if(y<gridSize-2 && grid[x][y+1]===c && grid[x][y+2]===c)
+        remove.push({x,y},{x,y:y+1},{x,y:y+2});
+    }
+  }
+  if(remove.length>0){
+    score+=remove.length*10;
+    remove.forEach(t=>grid[t.x][t.y]=null);
+    collapse();
+  }
+}
+
+function collapse(){
+  for(let x=0;x<gridSize;x++){
+    for(let y=gridSize-1;y>=0;y--){
+      if(grid[x][y]===null){
+        for(let k=y-1;k>=0;k--){
+          if(grid[x][k]!==null){
+            grid[x][y]=grid[x][k];
+            grid[x][k]=null;
+            break;
+          }
+        }
+      }
+    }
+    for(let y=0;y<gridSize;y++){
+      if(grid[x][y]===null){
+        grid[x][y]=colors[Math.floor(Math.random()*colors.length)];
+      }
+    }
+  }
+}
+
+initGrid();
+setInterval(drawGrid,150);
+</script>
+</body>
+</html>
